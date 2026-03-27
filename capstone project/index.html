@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Money Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <span class="logo">💰 MoneyFlow</span>
+    </div>
+    <div class="header-right">
+      <button class="btn-add" id="openModalBtn">+ Add Transaction</button>
+      <button class="btn-csv" id="exportCSV">⬇ Export CSV</button>
+    </div>
+  </header>
+
+  <!-- SUMMARY CARDS -->
+  <main class="main-content">
+    <section class="summary-grid">
+      <div class="card card-income">
+        <div class="card-label">Total Income</div>
+        <div class="card-amount" id="totalIncome">₹0.00</div>
+        <div class="card-icon">📈</div>
+      </div>
+      <div class="card card-expense">
+        <div class="card-label">Total Expenses</div>
+        <div class="card-amount" id="totalExpense">₹0.00</div>
+        <div class="card-icon">📉</div>
+      </div>
+      <div class="card card-balance">
+        <div class="card-label">Net Balance</div>
+        <div class="card-amount" id="netBalance">₹0.00</div>
+        <div class="card-icon">🏦</div>
+      </div>
+    </section>
+
+    <!-- CHART SECTION -->
+    <section class="chart-section">
+      <div class="chart-box">
+        <h3 class="section-title">Expense by Category</h3>
+        <div class="chart-wrap">
+          <canvas id="expenseChart"></canvas>
+          <p class="no-chart-msg" id="noChartMsg">No expense data yet.</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <h3 class="section-title">Income vs Expense</h3>
+        <div class="chart-wrap">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTER SECTION -->
+    <section class="filter-section">
+      <h3 class="section-title">Transaction History</h3>
+      <div class="filters">
+        <select id="filterCategory" class="filter-input">
+          <option value="">All Categories</option>
+          <option value="Income">Income</option>
+          <option value="Expense">Expense</option>
+        </select>
+        <select id="filterSubCat" class="filter-input">
+          <option value="">All Sub-Categories</option>
+        </select>
+        <input type="date" id="filterFrom" class="filter-input" placeholder="From Date"/>
+        <input type="date" id="filterTo" class="filter-input" placeholder="To Date"/>
+        <select id="sortOption" class="filter-input">
+          <option value="date-desc">Date: Newest First</option>
+          <option value="date-asc">Date: Oldest First</option>
+          <option value="amount-desc">Amount: Highest First</option>
+          <option value="amount-asc">Amount: Lowest First</option>
+        </select>
+        <button class="btn-reset" id="resetFilters">✕ Reset</button>
+      </div>
+    </section>
+
+    <!-- TRANSACTION TABLE -->
+    <section class="table-section">
+      <div class="table-wrap">
+        <table class="tx-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Sub-Category</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="txTableBody">
+            <!-- rows injected by JS -->
+          </tbody>
+        </table>
+        <div class="empty-state" id="emptyState">
+          <span>🪙</span>
+          <p>No transactions found. Add one to get started!</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Transaction</h2>
+        <button class="modal-close" id="closeModalBtn">✕</button>
+      </div>
+      <form id="txForm" novalidate>
+        <input type="hidden" id="editId" />
+
+        <!-- Amount -->
+        <div class="form-group">
+          <label for="amount">Amount (₹) <span class="req">*</span></label>
+          <input type="number" id="amount" placeholder="e.g. 5000" min="0.01" step="0.01"/>
+          <span class="error-msg" id="amountErr"></span>
+        </div>
+
+        <!-- Date -->
+        <div class="form-group">
+          <label for="txDate">Date <span class="req">*</span></label>
+          <input type="date" id="txDate"/>
+          <span class="error-msg" id="dateErr"></span>
+        </div>
+
+        <!-- Category -->
+        <div class="form-group">
+          <label>Category <span class="req">*</span></label>
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" name="category" value="Income" id="catIncome"/> Income
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="category" value="Expense" id="catExpense"/> Expense
+            </label>
+          </div>
+          <span class="error-msg" id="categoryErr"></span>
+        </div>
+
+        <!-- Sub-Category -->
+        <div class="form-group">
+          <label for="subCategory">Sub-Category <span class="req">*</span></label>
+          <select id="subCategory">
+            <option value="">-- Select Category First --</option>
+          </select>
+          <span class="error-msg" id="subCatErr"></span>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label for="description">Description <span class="optional">(optional)</span></label>
+          <textarea id="description" rows="2" placeholder="Max 100 characters" maxlength="100"></textarea>
+          <span class="char-count" id="charCount">0/100</span>
+          <span class="error-msg" id="descErr"></span>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" id="cancelBtn">Cancel</button>
+          <button type="submit" class="btn-save" id="saveBtn">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div class="modal-overlay" id="deleteOverlay">
+    <div class="modal modal-small">
+      <div class="modal-header">
+        <h2>Confirm Delete</h2>
+        <button class="modal-close" id="closeDeleteBtn">✕</button>
+      </div>
+      <p class="delete-msg">Are you sure you want to delete this transaction? This action cannot be undone.</p>
+      <div class="form-actions">
+        <button class="btn-cancel" id="cancelDeleteBtn">Cancel</button>
+        <button class="btn-danger" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
